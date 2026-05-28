@@ -2,7 +2,7 @@
   "name": "my-project",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@9.15.4",
+  "packageManager": "pnpm@10.0.0",
   "overrides": {
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3"
