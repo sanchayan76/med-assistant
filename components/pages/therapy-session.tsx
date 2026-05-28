@@ -76,7 +76,7 @@ export function TherapySession() {
     setLoading(true)
 
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:5000'
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://med-assistant-backend-z5qq.onrender.com'
       const response = await fetch(`${backendUrl}/api/therapy-chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -112,7 +112,7 @@ export function TherapySession() {
 
     setGeneratingReport(true)
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:5000'
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://med-assistant-backend-z5qq.onrender.com'
       const response = await fetch(`${backendUrl}/api/mental-health-report`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

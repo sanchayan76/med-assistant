@@ -83,7 +83,7 @@ export function DiseaseEncyclopedia() {
     }
 
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:5000'
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://med-assistant-backend-z5qq.onrender.com'
       const response = await fetch(`${backendUrl}/api/disease-info`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
