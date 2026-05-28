@@ -16,7 +16,45 @@ The easiest way to run the entire stack is using Docker Compose.
 
 ---
 
-## 🛠️ Manual Deployment
+## ☁️ Deploying to Render
+
+You can deploy this app to Render in two ways:
+
+### Option A: Blueprints (Recommended)
+1. Push your code to a GitHub/GitLab repository.
+2. Log in to [Render](https://dashboard.render.com).
+3. Click **New +** and select **Blueprint**.
+4. Connect your repository.
+5. Render will automatically detect the `render.yaml` file and set up both the frontend and backend services for you.
+
+### Option B: Manual Deployment
+
+#### 1. Backend (Flask)
+1. Click **New +** -> **Web Service**.
+2. Connect your repository.
+3. Settings:
+   - **Name**: `med-assistant-backend`
+   - **Environment**: `Python 3`
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `gunicorn app:app`
+4. Click **Create Web Service**.
+5. Note down the **Service URL** (e.g., `https://med-assistant-backend.onrender.com`).
+
+#### 2. Frontend (Next.js)
+1. Click **New +** -> **Web Service**.
+2. Connect your repository.
+3. Settings:
+   - **Name**: `med-assistant-frontend`
+   - **Environment**: `Node`
+   - **Build Command**: `pnpm install && pnpm build`
+   - **Start Command**: `pnpm start`
+4. Add **Environment Variable**:
+   - `NEXT_PUBLIC_BACKEND_URL`: [Your Backend Service URL from Step 1]
+5. Click **Create Web Service**.
+
+---
+
+## 🛠️ Manual Deployment (General)
 
 ### 1. Backend (Flask)
 

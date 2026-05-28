@@ -1,0 +1,29 @@
+services:
+  # Backend Service (Flask)
+  - type: web
+    name: med-assistant-backend
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.11.0
+
+  # Frontend Service (Next.js)
+  - type: web
+    name: med-assistant-frontend
+    env: node
+    plan: free
+    buildCommand: pnpm install && pnpm build
+    startCommand: pnpm start
+    envVars:
+      - key: NEXT_PUBLIC_BACKEND_URL
+        fromService:
+          name: med-assistant-backend
+          type: web
+          property: host
+      - key: NODE_VERSION
+        value: 20.0.0
