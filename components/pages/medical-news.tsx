@@ -26,7 +26,8 @@ export function MedicalNews() {
     setError(null)
     const apiKey = localStorage.getItem('gemini_api_key')
     try {
-      const response = await fetch(`http://127.0.0.1:5000/api/medical-news?language=${language}${apiKey ? `&api_key=${apiKey}` : ''}`)
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:5000'
+      const response = await fetch(`${backendUrl}/api/medical-news?language=${language}${apiKey ? `&api_key=${apiKey}` : ''}`)
       const data = await response.json()
       if (response.ok) {
         setNews(data.news)

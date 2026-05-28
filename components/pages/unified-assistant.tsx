@@ -118,7 +118,8 @@ export function UnifiedAssistant() {
     formData.append('api_key', apiKey)
 
     try {
-      const response = await fetch('http://127.0.0.1:5000/api/upload', {
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:5000'
+      const response = await fetch(`${backendUrl}/api/upload`, {
         method: 'POST',
         body: formData,
       })
@@ -169,7 +170,8 @@ export function UnifiedAssistant() {
     setChatLoading(true)
 
     try {
-      const response = await fetch('http://127.0.0.1:5000/api/chat', {
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://127.0.0.1:5000'
+      const response = await fetch(`${backendUrl}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
