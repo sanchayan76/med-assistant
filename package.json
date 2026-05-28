@@ -3,9 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.0.0",
-  "overrides": {
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3"
+  "pnpm": {
+    "overrides": {
+      "@types/react": "19.2.7",
+      "@types/react-dom": "19.2.3"
+    },
+    "onlyBuiltDependencies": [
+      "sharp"
+    ]
   },
   "scripts": {
     "dev": "next dev",
@@ -72,10 +77,5 @@
     "postcss": "^8.5",
     "tailwindcss": "^3.4.17",
     "typescript": "5.7.3"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "sharp"
-    ]
   }
 }
