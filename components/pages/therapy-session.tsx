@@ -4,30 +4,30 @@ import { useState, useRef, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { 
-  Send, 
-  User, 
-  Heart, 
-  Sparkles, 
-  Loader2, 
+import {
+  Send,
+  User,
+  Heart,
+  Sparkles,
+  Loader2,
   MessageCircle,
   BarChart2,
   CheckCircle2,
   AlertCircle,
   Lightbulb,
   ArrowLeft,
-  X
+  X,
 } from 'lucide-react'
 import { useLanguage } from '@/components/language-provider'
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
-  Cell
+  Cell,
 } from 'recharts'
 
 interface Message {
@@ -51,6 +51,7 @@ export function TherapySession() {
   const [showReport, setShowReport] = useState(false)
   const [report, setReport] = useState<MentalHealthReport | null>(null)
   const [generatingReport, setGeneratingReport] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const scrollToBottom = () => {
@@ -64,38 +65,34 @@ export function TherapySession() {
   const handleSend = async () => {
     if (!input.trim() || loading) return
 
-    const apiKey = localStorage.getItem('gemini_api_key')
-    if (!apiKey) {
-      alert(t('please_set_api_key'))
-      return
-    }
-
+    setError(null)
     const userMessage = input.trim()
     setInput('')
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }])
+    setMessages((prev) => [...prev, { role: 'user', content: userMessage }])
     setLoading(true)
 
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://med-assistant-backend-z5qq.onrender.com'
-      const response = await fetch(`${backendUrl}/api/therapy-chat`, {
+      const response = await fetch('/api/therapy-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: userMessage,
           history: messages,
-          api_key: apiKey,
-          language: language
-        })
+          language: language,
+        }),
       })
 
       const data = await response.json()
       if (response.ok) {
-        setMessages(prev => [...prev, { role: 'assistant', content: data.response }])
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: data.response },
+        ])
       } else {
-        alert(data.error || t('error_connecting'))
+        setError(data.error || t('error_connecting'))
       }
     } catch (err) {
-      alert(t('error_connecting'))
+      setError(t('error_connecting'))
     } finally {
       setLoading(false)
     }
@@ -103,24 +100,20 @@ export function TherapySession() {
 
   const handleEndSession = async () => {
     if (messages.length < 2) {
-      alert('Please chat a bit more before ending the session.')
+      setError('Please chat a bit more before ending the session.')
       return
     }
 
-    const apiKey = localStorage.getItem('gemini_api_key')
-    if (!apiKey) return
-
+    setError(null)
     setGeneratingReport(true)
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://med-assistant-backend-z5qq.onrender.com'
-      const response = await fetch(`${backendUrl}/api/mental-health-report`, {
+      const response = await fetch('/api/mental-health-report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           history: messages,
-          api_key: apiKey,
-          language: language
-        })
+          language: language,
+        }),
       })
 
       const data = await response.json()
@@ -128,10 +121,10 @@ export function TherapySession() {
         setReport(data)
         setShowReport(true)
       } else {
-        alert(data.error || 'Failed to generate report')
+        setError(data.error || 'Failed to generate report')
       }
     } catch (err) {
-      alert('Error generating report')
+      setError('Error generating report')
     } finally {
       setGeneratingReport(false)
     }
@@ -139,52 +132,84 @@ export function TherapySession() {
 
   if (showReport && report) {
     return (
-      <div className="max-w-4xl mx-auto space-y-4 md:space-y-8 p-2 md:p-4 pb-10">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
-            <BarChart2 className="h-6 w-6 md:h-8 md:w-8 text-primary" />
-            {t('mental_health_report')}
-          </h1>
-          <Button variant="outline" onClick={() => setShowReport(false)} className="gap-2 w-full sm:w-auto">
+      <div className="max-w-4xl mx-auto space-y-8 pb-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#1A1A14]/40 pb-6">
+          <div>
+            <p className="font-editorial text-xs uppercase tracking-[0.2em] text-[#7C786B] mb-2 flex items-center gap-2">
+              <BarChart2 className="h-4 w-4 text-[#1A1A14]" strokeWidth={1.5} />
+              <span>Reflective Chronicle</span>
+            </p>
+            <h1
+              className="font-display text-[#1A1A14]"
+              style={{ fontSize: 'clamp(2rem, 4vw, 3rem)' }}
+            >
+              {t('mental_health_report')}
+            </h1>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => setShowReport(false)}
+            className="gap-2 w-full sm:w-auto"
+          >
             <ArrowLeft className="h-4 w-4" />
-            {t('back_to_chat')}
+            <span>{t('back_to_chat')}</span>
           </Button>
         </div>
 
-        <Card className="p-4 md:p-6 border-primary/20 bg-primary/5">
-          <h2 className="text-lg md:text-xl font-semibold mb-3 flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
+        <Card className="p-6 md:p-8 bg-[#D4D0B8]">
+          <h2 className="font-display italic text-xl text-[#1A1A14] mb-3 flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[#938B66]" strokeWidth={1.5} />
             {t('session_summary')}
           </h2>
-          <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
+          <p className="font-editorial text-base text-[#1A1A14]/90 leading-relaxed">
             {report.summary}
           </p>
         </Card>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-          <Card className="p-4 md:p-6">
-            <h2 className="text-lg md:text-xl font-semibold mb-6 flex items-center gap-2">
-              <Heart className="h-5 w-5 text-red-500" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card className="p-6 bg-[#E4E0C8]">
+            <h2 className="font-display italic text-xl text-[#1A1A14] mb-6 flex items-center gap-2">
+              <Heart className="h-4 w-4 text-[#938B66]" strokeWidth={1.5} />
               {t('mood_intensity')}
             </h2>
-            <div className="h-[250px] md:h-[300px] w-full">
+            <div className="h-[260px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={report.mood_data}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--muted-foreground)/0.2)" />
-                  <XAxis dataKey="part" stroke="hsl(var(--muted-foreground))" fontSize={10} tickLine={false} axisLine={false} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={10} tickLine={false} axisLine={false} domain={[0, 100]} />
-                  <Tooltip 
-                    cursor={{ fill: 'hsl(var(--primary)/0.1)' }}
-                    contentStyle={{ 
-                      backgroundColor: 'hsl(var(--background))',
-                      borderColor: 'hsl(var(--border))',
-                      borderRadius: '8px',
-                      fontSize: '12px'
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="rgba(26,26,20,0.18)"
+                  />
+                  <XAxis
+                    dataKey="part"
+                    stroke="#7C786B"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis
+                    stroke="#7C786B"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    domain={[0, 100]}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(147,139,102,0.15)' }}
+                    contentStyle={{
+                      backgroundColor: '#E4E0C8',
+                      border: '1px solid rgba(26,26,20,0.6)',
+                      borderRadius: '0px',
+                      color: '#1A1A14',
+                      fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="score" radius={[4, 4, 0, 0]}>
-                    {report.mood_data.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={`hsl(var(--primary) / ${0.4 + (index * 0.15)})`} />
+                  <Bar dataKey="score">
+                    {report.mood_data.map((_entry, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={index % 2 === 0 ? '#1A1A14' : '#938B66'}
+                      />
                     ))}
                   </Bar>
                 </BarChart>
@@ -192,48 +217,54 @@ export function TherapySession() {
             </div>
           </Card>
 
-          <Card className="p-4 md:p-6">
-            <h2 className="text-lg md:text-xl font-semibold mb-4 flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-green-500" />
+          <Card className="p-6 bg-[#E4E0C8]">
+            <h2 className="font-display italic text-xl text-[#1A1A14] mb-4 flex items-center gap-2">
+              <CheckCircle2
+                className="h-4 w-4 text-[#938B66]"
+                strokeWidth={1.5}
+              />
               {t('key_points_discussed')}
             </h2>
-            <ul className="space-y-3 text-sm md:text-base">
+            <ul className="space-y-3 font-editorial text-sm text-[#1A1A14]/85">
               {report.key_points.map((point, i) => (
-                <li key={i} className="flex gap-3 text-muted-foreground">
-                  <div className="h-2 w-2 rounded-full bg-primary mt-2 flex-shrink-0" />
-                  {point}
+                <li key={i} className="flex gap-2.5">
+                  <span className="text-[#938B66]">—</span>
+                  <span>{point}</span>
                 </li>
               ))}
             </ul>
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-          <Card className="p-4 md:p-6 border-red-500/20 bg-red-500/5">
-            <h2 className="text-lg md:text-xl font-semibold mb-4 flex items-center gap-2 text-red-600">
-              <AlertCircle className="h-5 w-5" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card className="p-6">
+            <h2 className="font-display italic text-xl text-[#1A1A14] mb-4 flex items-center gap-2">
+              <AlertCircle
+                className="h-4 w-4 text-[#938B66]"
+                strokeWidth={1.5}
+              />
               {t('concerns_identified')}
             </h2>
-            <ul className="space-y-3 text-sm md:text-base">
+            <ul className="space-y-3 font-editorial text-sm text-[#1A1A14]/85">
               {report.concerns.map((concern, i) => (
-                <li key={i} className="flex gap-3 text-muted-foreground">
-                  <div className="h-2 w-2 rounded-full bg-red-500 mt-2 flex-shrink-0" />
-                  {concern}
+                <li key={i} className="flex gap-2.5">
+                  <span className="text-[#938B66]">—</span>
+                  <span>{concern}</span>
                 </li>
               ))}
             </ul>
           </Card>
 
-          <Card className="p-4 md:p-6 border-green-500/20 bg-green-500/5">
-            <h2 className="text-lg md:text-xl font-semibold mb-4 flex items-center gap-2 text-green-600">
-              <Lightbulb className="h-5 w-5" />
+          <Card className="p-6">
+            <h2 className="font-display italic text-xl text-[#1A1A14] mb-4 flex items-center gap-2">
+              <Lightbulb className="h-4 w-4 text-[#938B66]" strokeWidth={1.5} />
               {t('recommendations_for_you')}
             </h2>
-            <ul className="space-y-3 text-sm md:text-base">
+            <ul className="space-y-3 font-editorial text-sm text-[#1A1A14]/85">
               {report.recommendations.map((rec, i) => (
-                <li key={i} className="flex gap-3 text-muted-foreground">
-                  <div className="h-2 w-2 rounded-full bg-green-500 mt-2 flex-shrink-0" />
-                  {rec}
+                <li key={i} className="flex gap-2.5">
+                  <span className="text-[#938B66]">—</span>
+                  <span>{rec}</span>
                 </li>
               ))}
             </ul>
@@ -244,67 +275,122 @@ export function TherapySession() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto h-[calc(100vh-10rem)] md:h-[calc(100vh-12rem)] flex flex-col gap-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-2">
+    <div className="max-w-4xl mx-auto flex flex-col gap-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#1A1A14]/40 pb-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
-            <MessageCircle className="h-6 w-6 md:h-8 md:w-8 text-primary" />
+          <div className="flex items-center gap-2 font-editorial text-xs uppercase tracking-[0.2em] text-[#7C786B] mb-2">
+            <MessageCircle className="h-4 w-4 text-[#1A1A14]" strokeWidth={1.5} />
+            <span>Quiet Counsel · Folio VII</span>
+          </div>
+          <h1
+            className="font-display text-[#1A1A14] leading-tight"
+            style={{ fontSize: 'clamp(2.25rem, 4.5vw, 3.25rem)' }}
+          >
             {t('therapy_session')}
           </h1>
-          <p className="text-sm md:text-base text-muted-foreground">{t('therapy_subtitle')}</p>
+          <p className="mt-2 font-display italic uppercase text-xs sm:text-sm tracking-[0.16em] text-[#7C786B]">
+            {t('therapy_subtitle')}
+          </p>
         </div>
-        <Button 
-          variant="destructive" 
-          onClick={handleEndSession} 
+        <Button
+          variant="outline"
+          onClick={handleEndSession}
           disabled={messages.length < 2 || generatingReport}
           className="gap-2 w-full sm:w-auto"
           size="sm"
         >
-          {generatingReport ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
-          {t('end_session')}
+          {generatingReport ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <X className="h-4 w-4" />
+          )}
+          <span>{t('end_session')}</span>
         </Button>
       </div>
 
-      <Card className="flex-1 overflow-hidden flex flex-col border-primary/10 shadow-lg mx-2 md:mx-0">
-        <div className="flex-1 overflow-y-auto p-3 md:p-4 space-y-4 md:space-y-6">
+      {error && (
+        <Card className="bg-[#E4E0C8] px-4 py-3 text-sm font-editorial text-[#1A1A14] flex items-center justify-between">
+          <span>
+            <strong className="font-display italic uppercase tracking-[0.12em] text-[#938B66] mr-2">
+              Notice:
+            </strong>
+            {error}
+          </span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="ml-4 text-[#1A1A14] hover:text-[#938B66]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </Card>
+      )}
+
+      <Card className="h-[520px] overflow-hidden flex flex-col bg-[#E4E0C8]">
+        <div className="flex-1 overflow-y-auto p-5 md:p-6 space-y-5">
           {messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full text-center space-y-4 px-4">
-              <div className="h-16 w-16 md:h-20 md:w-20 rounded-full bg-primary/10 flex items-center justify-center">
-                <Heart className="h-8 w-8 md:h-10 md:w-10 text-primary animate-pulse" />
+              <div className="h-16 w-16 border border-[#1A1A14]/60 bg-[#D4D0B8] flex items-center justify-center">
+                <Heart className="h-6 w-6 text-[#1A1A14]" strokeWidth={1.5} />
               </div>
               <div className="max-w-sm">
-                <h3 className="text-lg md:text-xl font-semibold">{t('welcome')}</h3>
-                <p className="text-xs md:text-sm text-muted-foreground mt-2">{t('therapy_welcome')}</p>
+                <h3 className="font-display italic text-2xl text-[#1A1A14]">
+                  {t('welcome')}
+                </h3>
+                <p className="font-editorial text-sm text-[#7C786B] mt-2 leading-relaxed">
+                  {t('therapy_welcome')}
+                </p>
               </div>
             </div>
           )}
-          
+
           {messages.map((msg, i) => (
-            <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`flex gap-2 md:gap-3 max-w-[90%] md:max-w-[80%] ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                <div className={`h-7 w-7 md:h-8 md:w-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted border border-border'
-                }`}>
-                  {msg.role === 'user' ? <User className="h-3.5 w-3.5 md:h-4 md:w-4" /> : <Sparkles className="h-3.5 w-3.5 md:h-4 md:w-4 text-primary" />}
+            <div
+              key={i}
+              className={`flex ${
+                msg.role === 'user' ? 'justify-end' : 'justify-start'
+              }`}
+            >
+              <div
+                className={`flex gap-3 max-w-[90%] md:max-w-[80%] ${
+                  msg.role === 'user' ? 'flex-row-reverse' : ''
+                }`}
+              >
+                <div
+                  className={`h-8 w-8 border border-[#1A1A14]/60 flex items-center justify-center flex-shrink-0 ${
+                    msg.role === 'user'
+                      ? 'bg-[#1A1A14] text-[#E4E0C8]'
+                      : 'bg-[#D4D0B8] text-[#1A1A14]'
+                  }`}
+                >
+                  {msg.role === 'user' ? (
+                    <User className="h-3.5 w-3.5" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5 text-[#938B66]" />
+                  )}
                 </div>
-                <div className={`p-3 md:p-4 rounded-2xl shadow-sm ${
-                  msg.role === 'user' 
-                    ? 'bg-primary text-primary-foreground rounded-tr-none' 
-                    : 'bg-card border border-border rounded-tl-none'
-                }`}>
-                  <p className="text-sm md:text-base whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                <div
+                  className={`px-5 py-3.5 border ${
+                    msg.role === 'user'
+                      ? 'bg-[#1A1A14] text-[#E4E0C8] border-[#1A1A14]'
+                      : 'bg-[#D4D0B8] text-[#1A1A14] border-[#1A1A14]/50'
+                  }`}
+                >
+                  <p className="font-editorial text-base whitespace-pre-wrap leading-relaxed">
+                    {msg.content}
+                  </p>
                 </div>
               </div>
             </div>
           ))}
-          
+
           {loading && (
             <div className="flex justify-start">
               <div className="flex gap-3 max-w-[80%]">
-                <div className="h-8 w-8 rounded-full bg-muted border border-border flex items-center justify-center">
-                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                <div className="h-8 w-8 border border-[#1A1A14]/60 bg-[#D4D0B8] flex items-center justify-center">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1A1A14]" />
                 </div>
-                <div className="p-4 rounded-2xl bg-card border border-border rounded-tl-none italic text-muted-foreground">
+                <div className="px-4 py-3 border border-[#1A1A14]/50 bg-[#D4D0B8] font-editorial text-xs uppercase tracking-[0.16em] italic text-[#7C786B]">
                   {t('vira_friend_thinking')}
                 </div>
               </div>
@@ -313,19 +399,28 @@ export function TherapySession() {
           <div ref={messagesEndRef} />
         </div>
 
-        <div className="p-4 bg-background border-t border-border">
-          <form 
-            onSubmit={(e) => { e.preventDefault(); handleSend(); }}
-            className="flex gap-3"
+        <div className="p-4 bg-[#D4D0B8] border-t border-[#1A1A14]/60">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              handleSend()
+            }}
+            className="flex items-end gap-4"
           >
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t('type_message_here')}
-              className="flex-1 h-12 bg-muted/50 border-primary/20 focus-visible:ring-primary"
+              className="flex-1"
             />
-            <Button type="submit" size="icon" className="h-12 w-12 rounded-full shadow-md hover:shadow-lg transition-all" disabled={!input.trim() || loading}>
-              <Send className="h-5 w-5" />
+            <Button
+              type="submit"
+              size="icon"
+              className="h-10 w-10 shrink-0"
+              disabled={!input.trim() || loading}
+              aria-label="Send message"
+            >
+              <Send className="h-4 w-4" />
             </Button>
           </form>
         </div>

@@ -4,12 +4,12 @@ import { useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { 
-  Search, 
-  Pill, 
-  Loader2, 
-  AlertCircle, 
-  ShieldCheck, 
+import {
+  Search,
+  Pill,
+  Loader2,
+  AlertCircle,
+  ShieldCheck,
   Info,
   ChevronRight,
   FlaskConical,
@@ -17,18 +17,17 @@ import {
   ShieldAlert,
   ClipboardList,
   X,
-  Tags,
-  Gauge
+  Gauge,
 } from 'lucide-react'
 import { useLanguage } from '@/components/language-provider'
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  ResponsiveContainer, 
-  Cell 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
 } from 'recharts'
 
 interface DrugInfo {
@@ -56,7 +55,7 @@ const commonDrugs = [
 ]
 
 export function DrugEncyclopedia() {
-  const { language, t } = useLanguage()
+  const { language } = useLanguage()
   const [searchTerm, setSearchTerm] = useState('')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<DrugInfo | null>(null)
@@ -64,29 +63,20 @@ export function DrugEncyclopedia() {
 
   const handleSearch = async (drugName: string) => {
     if (!drugName.trim()) return
-    
+
     setLoading(true)
     setError(null)
-    
-    const apiKey = localStorage.getItem('gemini_api_key')
-    if (!apiKey) {
-      setError('Please set your Gemini API Key in the top navigation bar first.')
-      setLoading(false)
-      return
-    }
 
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://med-assistant-backend-z5qq.onrender.com'
-      const response = await fetch(`${backendUrl}/api/drug-info`, {
+      const response = await fetch('/api/drug-info', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           drug: drugName,
-          api_key: apiKey,
-          language: language
-        })
+          language: language,
+        }),
       })
-      
+
       const data = await response.json()
       if (response.ok) {
         if (data.is_valid === false) {
@@ -107,200 +97,243 @@ export function DrugEncyclopedia() {
   }
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto">
+    <div className="space-y-10 max-w-6xl mx-auto">
       {/* Header */}
-      <div className="text-center space-y-4">
-        <h1 className="text-4xl font-bold text-foreground flex items-center justify-center gap-3">
-          <Pill className="h-10 w-10 text-primary" />
+      <div className="text-center space-y-3 border-b border-[#1A1A14]/40 pb-8">
+        <div className="inline-flex items-center gap-2 font-editorial text-xs uppercase tracking-[0.22em] text-[#7C786B]">
+          <FlaskConical className="h-4 w-4 text-[#1A1A14]" strokeWidth={1.5} />
+          <span>Pharmacopoeia · Folio IV</span>
+        </div>
+        <h1
+          className="font-display text-[#1A1A14] leading-tight"
+          style={{ fontSize: 'clamp(2.25rem, 5vw, 3.75rem)' }}
+        >
           Drug Encyclopedia
         </h1>
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+        <p className="font-display italic uppercase text-xs sm:text-sm tracking-[0.16em] text-[#7C786B] max-w-2xl mx-auto">
           Look up medicines and drugs to understand their uses, side effects, and how they work in the body.
         </p>
       </div>
 
-      {/* Search Bar */}
-      <div className="max-w-2xl mx-auto relative group">
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+      {/* Bottom-Border Search Bar */}
+      <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
+        <div className="relative flex-1 flex items-center border-b border-[#1A1A14]/60 focus-within:border-[#1A1A14]">
+          <Search
+            className="h-4 w-4 text-[#7C786B] mr-3 shrink-0"
+            strokeWidth={1.5}
+          />
           <Input
             placeholder="Search for a drug (e.g., Aspirin, Ibuprofen, Metformin)..."
-            className="pl-12 py-6 text-lg rounded-2xl border-2 border-muted hover:border-primary/50 focus:border-primary transition-all shadow-sm"
+            className="border-0 focus-visible:border-0 px-0 py-3 text-base"
             value={searchTerm}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
-            onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => e.key === 'Enter' && handleSearch(searchTerm)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+              setSearchTerm(e.target.value)
+            }
+            onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) =>
+              e.key === 'Enter' && handleSearch(searchTerm)
+            }
           />
           {searchTerm && (
-            <button 
+            <button
+              type="button"
               onClick={() => setSearchTerm('')}
-              className="absolute right-16 top-1/2 -translate-y-1/2 p-1 hover:bg-muted rounded-full"
+              className="p-1.5 text-[#7C786B] hover:text-[#1A1A14]"
+              aria-label="Clear search"
             >
-              <X className="h-4 w-4 text-muted-foreground" />
+              <X className="h-4 w-4" />
             </button>
           )}
-          <Button 
-            onClick={() => handleSearch(searchTerm)}
-            disabled={loading || !searchTerm}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl px-6 h-10 bg-primary hover:bg-primary/90"
-          >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Search'}
-          </Button>
         </div>
+        <Button
+          onClick={() => handleSearch(searchTerm)}
+          disabled={loading || !searchTerm}
+          className="px-8"
+        >
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Search'}
+        </Button>
       </div>
 
       {error && (
-        <Card className="p-4 border-red-200 bg-red-50 text-red-600 flex items-center gap-3 max-w-2xl mx-auto">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <p className="text-sm font-medium">{error}</p>
+        <Card className="p-4 bg-[#E4E0C8] text-[#1A1A14] flex items-center gap-3 max-w-2xl mx-auto">
+          <AlertCircle className="h-4 w-4 text-[#938B66] shrink-0" />
+          <p className="font-editorial text-sm">{error}</p>
         </Card>
       )}
 
       {/* Search Result or Gallery */}
       {result ? (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <Button 
-            variant="ghost" 
+        <div className="space-y-6">
+          <button
+            type="button"
             onClick={() => setResult(null)}
-            className="mb-4 hover:bg-primary/5 text-primary font-semibold gap-2"
+            className="inline-flex items-center gap-2 font-editorial text-xs uppercase tracking-[0.16em] text-[#1A1A14] underline underline-offset-4 hover:text-[#938B66]"
           >
-            <ChevronRight className="h-4 w-4 rotate-180" />
-            Back to Encyclopedia
-          </Button>
+            <ChevronRight className="h-3.5 w-3.5 rotate-180" />
+            <span>Back to Encyclopedia</span>
+          </button>
 
-          <Card className="overflow-hidden border-0 shadow-xl bg-white rounded-3xl">
-            <div className="bg-primary p-8 text-white">
-              <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <Card className="overflow-hidden bg-[#E4E0C8]">
+            <div className="bg-[#D4D0B8] border-b border-[#1A1A14]/60 p-6 md:p-8">
+              <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-5">
                 <div>
-                  <h2 className="text-3xl font-bold mb-2">{result.name}</h2>
-                  <div className="flex items-center gap-2 bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-sm">
-                    <Tags className="h-4 w-4" />
-                    <span>{result.classification}</span>
-                  </div>
+                  <p className="font-editorial text-xs uppercase tracking-[0.18em] text-[#7C786B] mb-2">
+                    Classification · {result.classification}
+                  </p>
+                  <h2
+                    className="font-display text-[#1A1A14] leading-tight"
+                    style={{ fontSize: 'clamp(2rem, 4vw, 3rem)' }}
+                  >
+                    {result.name}
+                  </h2>
                 </div>
-                <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 min-w-[200px]">
+
+                <div className="border border-[#1A1A14]/50 bg-[#E4E0C8] p-4 min-w-[220px]">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium opacity-80 flex items-center gap-2">
-                      <Gauge className="h-4 w-4" />
-                      Risk/Intensity
+                    <span className="font-editorial text-xs uppercase tracking-[0.16em] text-[#7C786B] flex items-center gap-2">
+                      <Gauge className="h-3.5 w-3.5 text-[#1A1A14]" />
+                      Risk / Intensity
                     </span>
-                    <span className="text-xl font-bold">{result.risk_score}%</span>
+                    <span className="font-display text-xl text-[#1A1A14] tabular-nums">
+                      {result.risk_score}%
+                    </span>
                   </div>
-                  <div className="h-64 w-full">
+                  <div className="h-36 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={[{ name: 'Risk', value: result.risk_score }]}>
                         <XAxis dataKey="name" hide />
                         <YAxis hide domain={[0, 100]} />
-                        <Tooltip 
-                          contentStyle={{ backgroundColor: '#fff', borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#E4E0C8',
+                            border: '1px solid rgba(26,26,20,0.6)',
+                            borderRadius: '0px',
+                            color: '#1A1A14',
+                          }}
                           labelStyle={{ display: 'none' }}
                         />
-                        <Bar dataKey="value" radius={[10, 10, 10, 10]} barSize={40}>
-                          <Cell fill={result.risk_score > 70 ? '#ef4444' : result.risk_score > 40 ? '#f59e0b' : '#10b981'} />
+                        <Bar dataKey="value" barSize={36}>
+                          <Cell
+                            fill={result.risk_score > 70 ? '#1A1A14' : '#938B66'}
+                          />
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
               </div>
-              <p className="text-primary-foreground/90 text-lg leading-relaxed">
+              <p className="font-editorial text-base md:text-lg leading-relaxed text-[#1A1A14]/90 max-w-3xl">
                 {result.description}
               </p>
             </div>
-            
-            <div className="p-8 grid gap-8 md:grid-cols-2">
-              <section className="space-y-4">
-                <h3 className="flex items-center gap-2 text-xl font-bold text-foreground">
-                  <Info className="h-5 w-5 text-blue-500" />
+
+            <div className="p-6 md:p-8 grid gap-8 md:grid-cols-2">
+              <section className="space-y-3 border-b border-[#1A1A14]/25 pb-6">
+                <h3 className="flex items-center gap-2 font-display italic text-xl text-[#1A1A14]">
+                  <Info className="h-4 w-4 text-[#938B66]" strokeWidth={1.5} />
                   Primary Uses
                 </h3>
-                <ul className="space-y-2">
+                <ul className="space-y-2 font-editorial text-sm leading-relaxed text-[#1A1A14]/85">
                   {result.uses.map((item, i) => (
-                    <li key={i} className="flex items-start gap-2 text-muted-foreground">
-                      <div className="h-1.5 w-1.5 rounded-full bg-blue-500 mt-2 shrink-0" />
-                      {item}
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span className="text-[#938B66] mt-0.5">—</span>
+                      <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </section>
 
-              <section className="space-y-4">
-                <h3 className="flex items-center gap-2 text-xl font-bold text-foreground">
-                  <Zap className="h-5 w-5 text-amber-500" />
+              <section className="space-y-3 border-b border-[#1A1A14]/25 pb-6">
+                <h3 className="flex items-center gap-2 font-display italic text-xl text-[#1A1A14]">
+                  <Zap className="h-4 w-4 text-[#938B66]" strokeWidth={1.5} />
                   Mechanism of Action
                 </h3>
-                <p className="text-muted-foreground leading-relaxed">
+                <p className="font-editorial text-sm leading-relaxed text-[#1A1A14]/85">
                   {result.mechanism}
                 </p>
               </section>
 
-              <section className="space-y-4">
-                <h3 className="flex items-center gap-2 text-xl font-bold text-foreground">
-                  <AlertCircle className="h-5 w-5 text-red-500" />
+              <section className="space-y-3 border-b border-[#1A1A14]/25 pb-6">
+                <h3 className="flex items-center gap-2 font-display italic text-xl text-[#1A1A14]">
+                  <AlertCircle
+                    className="h-4 w-4 text-[#938B66]"
+                    strokeWidth={1.5}
+                  />
                   Side Effects
                 </h3>
-                <ul className="space-y-2">
+                <ul className="space-y-2 font-editorial text-sm leading-relaxed text-[#1A1A14]/85">
                   {result.side_effects.map((item, i) => (
-                    <li key={i} className="flex items-start gap-2 text-muted-foreground">
-                      <div className="h-1.5 w-1.5 rounded-full bg-red-500 mt-2 shrink-0" />
-                      {item}
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span className="text-[#938B66] mt-0.5">—</span>
+                      <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </section>
 
-              <section className="space-y-4">
-                <h3 className="flex items-center gap-2 text-xl font-bold text-foreground">
-                  <ShieldAlert className="h-5 w-5 text-orange-500" />
+              <section className="space-y-3 border-b border-[#1A1A14]/25 pb-6">
+                <h3 className="flex items-center gap-2 font-display italic text-xl text-[#1A1A14]">
+                  <ShieldAlert
+                    className="h-4 w-4 text-[#938B66]"
+                    strokeWidth={1.5}
+                  />
                   Precautions
                 </h3>
-                <ul className="space-y-2">
+                <ul className="space-y-2 font-editorial text-sm leading-relaxed text-[#1A1A14]/85">
                   {result.precautions.map((item, i) => (
-                    <li key={i} className="flex items-start gap-2 text-muted-foreground">
-                      <div className="h-1.5 w-1.5 rounded-full bg-orange-500 mt-2 shrink-0" />
-                      {item}
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span className="text-[#938B66] mt-0.5">—</span>
+                      <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </section>
 
-              <section className="space-y-4">
-                <h3 className="flex items-center gap-2 text-xl font-bold text-foreground">
-                  <FlaskConical className="h-5 w-5 text-purple-500" />
+              <section className="space-y-3">
+                <h3 className="flex items-center gap-2 font-display italic text-xl text-[#1A1A14]">
+                  <FlaskConical
+                    className="h-4 w-4 text-[#938B66]"
+                    strokeWidth={1.5}
+                  />
                   Interactions
                 </h3>
-                <ul className="space-y-2">
+                <ul className="space-y-2 font-editorial text-sm leading-relaxed text-[#1A1A14]/85">
                   {result.interactions.map((item, i) => (
-                    <li key={i} className="flex items-start gap-2 text-muted-foreground">
-                      <div className="h-1.5 w-1.5 rounded-full bg-purple-500 mt-2 shrink-0" />
-                      {item}
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span className="text-[#938B66] mt-0.5">—</span>
+                      <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </section>
 
-              <section className="space-y-4">
-                <h3 className="flex items-center gap-2 text-xl font-bold text-foreground">
-                  <ClipboardList className="h-5 w-5 text-teal-500" />
+              <section className="space-y-3">
+                <h3 className="flex items-center gap-2 font-display italic text-xl text-[#1A1A14]">
+                  <ClipboardList
+                    className="h-4 w-4 text-[#938B66]"
+                    strokeWidth={1.5}
+                  />
                   General Dosage Info
                 </h3>
-                <p className="text-muted-foreground leading-relaxed italic">
+                <p className="font-editorial text-sm leading-relaxed italic text-[#1A1A14]/85">
                   {result.dosage}
                 </p>
               </section>
             </div>
-            
-            <div className="bg-muted/30 p-4 text-center border-t border-muted">
-              <p className="text-xs text-muted-foreground">
+
+            <div className="bg-[#D4D0B8] p-4 text-center border-t border-[#1A1A14]/40">
+              <p className="font-editorial text-xs uppercase tracking-[0.14em] text-[#7C786B]">
                 Disclaimer: This information is AI-generated and for educational purposes only. Always consult a medical professional before taking any medication.
               </p>
             </div>
           </Card>
         </div>
       ) : (
-        <div className="space-y-8 animate-in fade-in duration-700">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-foreground">Common Medications</h2>
-            <div className="h-px flex-1 bg-muted mx-4" />
+        <div className="space-y-10">
+          <div className="flex items-center gap-4">
+            <h2 className="font-display italic text-2xl text-[#1A1A14] whitespace-nowrap">
+              Common Medications
+            </h2>
+            <div className="h-px flex-1 bg-[#1A1A14]/40" />
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -309,16 +342,21 @@ export function DrugEncyclopedia() {
               return (
                 <button
                   key={drug.name}
+                  type="button"
                   onClick={() => handleSearch(drug.name)}
-                  className="group relative p-6 bg-white rounded-2xl border border-muted shadow-sm hover:shadow-xl hover:border-primary transition-all duration-300 text-center flex flex-col items-center gap-3 overflow-hidden"
+                  className="group p-5 bg-[#D4D0B8] border border-[#1A1A14]/60 hover:bg-[#1A1A14] hover:text-[#E4E0C8] transition-colors text-center flex flex-col items-center gap-3"
                 >
-                  <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  <div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Icon className="h-6 w-6" />
-                  </div>
+                  <Icon
+                    className="h-5 w-5 text-[#1A1A14] group-hover:text-[#E4E0C8]"
+                    strokeWidth={1.5}
+                  />
                   <div>
-                    <h3 className="font-bold text-foreground text-sm leading-tight">{drug.name}</h3>
-                    <p className="text-xs text-muted-foreground mt-1">{drug.category}</p>
+                    <h3 className="font-display text-sm leading-tight">
+                      {drug.name}
+                    </h3>
+                    <p className="font-editorial text-[11px] uppercase tracking-[0.14em] text-[#7C786B] group-hover:text-[#D4D0B8] mt-1">
+                      {drug.category}
+                    </p>
                   </div>
                 </button>
               )
@@ -327,26 +365,35 @@ export function DrugEncyclopedia() {
 
           {/* Quick Guide */}
           <div className="grid md:grid-cols-3 gap-6">
-            <Card className="p-6 border-0 shadow-sm bg-blue-50/50">
-              <div className="h-10 w-10 rounded-lg bg-blue-500 text-white flex items-center justify-center mb-4">
-                <Search className="h-5 w-5" />
-              </div>
-              <h3 className="font-bold text-blue-900 mb-2">Detailed Lookup</h3>
-              <p className="text-sm text-blue-700/80">Search for any medicine to see its chemical background and clinical uses.</p>
+            <Card className="p-6">
+              <Search className="h-5 w-5 text-[#1A1A14] mb-4" strokeWidth={1.5} />
+              <h3 className="font-display text-lg text-[#1A1A14] mb-2">
+                Detailed Lookup
+              </h3>
+              <p className="font-editorial text-sm text-[#7C786B] leading-relaxed">
+                Search for any medicine to see its chemical background and clinical uses.
+              </p>
             </Card>
-            <Card className="p-6 border-0 shadow-sm bg-orange-50/50">
-              <div className="h-10 w-10 rounded-lg bg-orange-500 text-white flex items-center justify-center mb-4">
-                <ShieldAlert className="h-5 w-5" />
-              </div>
-              <h3 className="font-bold text-orange-900 mb-2">Safety Warnings</h3>
-              <p className="text-sm text-orange-700/80">Check important side effects and drug interactions before use.</p>
+            <Card className="p-6">
+              <ShieldAlert
+                className="h-5 w-5 text-[#1A1A14] mb-4"
+                strokeWidth={1.5}
+              />
+              <h3 className="font-display text-lg text-[#1A1A14] mb-2">
+                Safety Warnings
+              </h3>
+              <p className="font-editorial text-sm text-[#7C786B] leading-relaxed">
+                Check important side effects and drug interactions before use.
+              </p>
             </Card>
-            <Card className="p-6 border-0 shadow-sm bg-teal-50/50">
-              <div className="h-10 w-10 rounded-lg bg-teal-500 text-white flex items-center justify-center mb-4">
-                <Zap className="h-5 w-5" />
-              </div>
-              <h3 className="font-bold text-teal-900 mb-2">How it Works</h3>
-              <p className="text-sm text-teal-700/80">Understand the biological mechanism of how each drug helps your condition.</p>
+            <Card className="p-6">
+              <Zap className="h-5 w-5 text-[#1A1A14] mb-4" strokeWidth={1.5} />
+              <h3 className="font-display text-lg text-[#1A1A14] mb-2">
+                How it Works
+              </h3>
+              <p className="font-editorial text-sm text-[#7C786B] leading-relaxed">
+                Understand the biological mechanism of how each drug helps your condition.
+              </p>
             </Card>
           </div>
         </div>

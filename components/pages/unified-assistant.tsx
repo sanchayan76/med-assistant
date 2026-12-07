@@ -3,7 +3,14 @@
 import { useState, useRef, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { FileText, Upload, Loader2, X, CheckCircle2, MessageSquare, Send } from 'lucide-react'
+import {
+  FileText,
+  Upload,
+  Loader2,
+  X,
+  CheckCircle2,
+  Send,
+} from 'lucide-react'
 import { useLanguage } from '@/components/language-provider'
 
 interface Message {
@@ -21,8 +28,11 @@ export function UnifiedAssistant() {
   const [isChatting, setIsChatting] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const [reportInfo, setReportInfo] = useState<any>(null)
-  
+  const [error, setError] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [chatLoading, setChatLoading] = useState(false)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setMessages([
@@ -34,9 +44,6 @@ export function UnifiedAssistant() {
       },
     ])
   }, [language, t])
-  const [input, setInput] = useState('')
-  const [chatLoading, setChatLoading] = useState(false)
-  const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -46,7 +53,6 @@ export function UnifiedAssistant() {
     scrollToBottom()
   }, [messages])
 
-  // Simple and robust drag handlers
   const onDragOver = (e: React.DragEvent) => {
     e.preventDefault()
     e.stopPropagation()
@@ -56,16 +62,14 @@ export function UnifiedAssistant() {
   const onDragLeave = (e: React.DragEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    
-    // Only set to false if we're leaving the container, not just entering a child
-    const rect = e.currentTarget.getBoundingClientRect();
+    const rect = e.currentTarget.getBoundingClientRect()
     if (
       e.clientX <= rect.left ||
       e.clientX >= rect.right ||
       e.clientY <= rect.top ||
       e.clientY >= rect.bottom
     ) {
-      setDragActive(false);
+      setDragActive(false)
     }
   }
 
@@ -76,13 +80,15 @@ export function UnifiedAssistant() {
 
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const droppedFile = e.dataTransfer.files[0]
-      const isPdf = droppedFile.type === 'application/pdf' || 
-                    droppedFile.name.toLowerCase().endsWith('.pdf')
-      
+      const isPdf =
+        droppedFile.type === 'application/pdf' ||
+        droppedFile.name.toLowerCase().endsWith('.pdf')
+
       if (isPdf) {
+        setError(null)
         setFile(droppedFile)
       } else {
-        alert(t('please_upload_pdf'))
+        setError(t('please_upload_pdf'))
       }
     }
   }
@@ -90,13 +96,15 @@ export function UnifiedAssistant() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0]
     if (selectedFile) {
-      const isPdf = selectedFile.type === 'application/pdf' || 
-                    selectedFile.name.toLowerCase().endsWith('.pdf')
-      
+      const isPdf =
+        selectedFile.type === 'application/pdf' ||
+        selectedFile.name.toLowerCase().endsWith('.pdf')
+
       if (isPdf) {
+        setError(null)
         setFile(selectedFile)
       } else {
-        alert(t('please_upload_pdf'))
+        setError(t('please_upload_pdf'))
       }
     }
   }
@@ -104,22 +112,15 @@ export function UnifiedAssistant() {
   const handleUploadAndAnalyze = async () => {
     if (!file) return
 
-    const apiKey = localStorage.getItem('gemini_api_key')
-    if (!apiKey) {
-      alert(t('please_set_api_key'))
-      return
-    }
-
+    setError(null)
     setIsUploading(true)
     setIsAnalyzing(true)
 
     const formData = new FormData()
     formData.append('file', file)
-    formData.append('api_key', apiKey)
 
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://med-assistant-backend-z5qq.onrender.com'
-      const response = await fetch(`${backendUrl}/api/upload`, {
+      const response = await fetch('/api/upload', {
         method: 'POST',
         body: formData,
       })
@@ -138,11 +139,11 @@ export function UnifiedAssistant() {
         ])
         setIsChatting(true)
       } else {
-        alert(data.error || t('upload_failed'))
+        setError(data.error || t('upload_failed'))
       }
     } catch (error) {
       console.error('Error uploading:', error)
-      alert(t('error_connecting'))
+      setError(t('error_connecting'))
     } finally {
       setIsUploading(false)
       setIsAnalyzing(false)
@@ -151,12 +152,6 @@ export function UnifiedAssistant() {
 
   const handleSend = async () => {
     if (!input.trim()) return
-
-    const apiKey = localStorage.getItem('gemini_api_key')
-    if (!apiKey) {
-      alert(t('please_set_api_key'))
-      return
-    }
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -170,15 +165,13 @@ export function UnifiedAssistant() {
     setChatLoading(true)
 
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://med-assistant-backend-z5qq.onrender.com'
-      const response = await fetch(`${backendUrl}/api/chat`, {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question: currentInput,
-          history: messages.map(m => ({ role: m.type, content: m.content })),
-          api_key: apiKey,
-          language: language
+          history: messages.map((m) => ({ role: m.type, content: m.content })),
+          language: language,
         }),
       })
 
@@ -210,48 +203,73 @@ export function UnifiedAssistant() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-6 p-4 overflow-hidden">
+    <div className="max-w-6xl mx-auto flex flex-col gap-8">
       {/* Header */}
-      <div className="flex items-center gap-4 border-b border-border bg-card px-6 py-4 shadow-sm rounded-xl flex-shrink-0">
-        <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-secondary text-secondary-foreground shadow-inner">
-          <FileText className="h-6 w-6" />
-        </div>
+      <div className="border-b border-[#1A1A14]/40 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{t('report_assistant')}</h1>
-          <p className="text-sm text-muted-foreground">{t('report_assistant_subtitle')}</p>
+          <div className="flex items-center gap-3 font-editorial text-xs uppercase tracking-[0.2em] text-[#7C786B] mb-2">
+            <FileText className="h-4 w-4 text-[#1A1A14]" strokeWidth={1.5} />
+            <span>Laboratory Manuscript Analysis · Folio II</span>
+          </div>
+          <h1
+            className="font-display text-[#1A1A14] leading-tight"
+            style={{ fontSize: 'clamp(2.25rem, 4.5vw, 3.25rem)' }}
+          >
+            {t('report_assistant')}
+          </h1>
+          <p className="mt-2 font-display italic uppercase text-xs sm:text-sm tracking-[0.16em] text-[#7C786B]">
+            {t('report_assistant_subtitle')}
+          </p>
         </div>
+
+        {reportInfo && (
+          <div className="font-editorial text-xs uppercase tracking-[0.14em] text-[#7C786B]">
+            Active File · <span className="text-[#1A1A14]">{reportInfo.filename}</span>
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-1 gap-6 overflow-hidden min-h-0">
+      {error && (
+        <Card className="bg-[#E4E0C8] px-5 py-3.5 text-sm font-editorial text-[#1A1A14] flex items-center justify-between">
+          <span>
+            <strong className="font-display italic uppercase tracking-[0.12em] text-[#938B66] mr-2">
+              Notice:
+            </strong>
+            {error}
+          </span>
+          <button
+            onClick={() => setError(null)}
+            className="ml-4 text-[#1A1A14] hover:text-[#938B66]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
         {/* Left Side: Upload & Report Info */}
-        <div className={`flex flex-col gap-6 transition-all duration-300 ${isChatting ? 'w-1/3' : 'w-full'} min-h-0`}>
-          <Card className="flex-1 border-0 bg-gradient-to-br from-teal-50 to-teal-100/50 p-6 shadow-lg overflow-y-auto min-h-0 relative">
+        <div className={isChatting ? 'lg:col-span-4' : 'lg:col-span-5'}>
+          <Card className="h-full p-6 flex flex-col justify-between">
             {!isChatting ? (
-              <div className="flex flex-col h-full min-h-[400px]">
+              <div className="flex flex-col h-full min-h-[380px]">
                 <div
                   onDragOver={onDragOver}
                   onDragLeave={onDragLeave}
                   onDrop={onDrop}
-                  className={`relative flex-1 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed transition-all duration-200 ${
-                    dragActive 
-                      ? 'border-secondary bg-secondary/20 scale-[0.99] ring-4 ring-secondary/10' 
-                      : 'border-border hover:border-secondary/50'
+                  className={`relative flex-1 flex flex-col items-center justify-center border border-dashed p-6 text-center transition-colors ${
+                    dragActive
+                      ? 'border-[#1A1A14] bg-[#E4E0C8]/70'
+                      : 'border-[#1A1A14]/50 bg-[#E4E0C8]/40 hover:border-[#1A1A14]'
                   }`}
                 >
-                  {/* Visual feedback overlay when dragging */}
-                  {dragActive && (
-                    <div className="absolute inset-0 bg-secondary/5 rounded-2xl flex items-center justify-center z-10 pointer-events-none">
-                      <div className="bg-white p-6 rounded-full shadow-xl animate-bounce">
-                        <Upload className="h-12 w-12 text-secondary" />
-                      </div>
-                    </div>
-                  )}
-                  
-                  <Upload className={`mb-4 h-12 w-12 transition-colors duration-200 ${dragActive ? 'text-secondary' : 'text-secondary/60'}`} />
-                  <p className="mb-2 text-lg font-semibold text-foreground">
+                  <Upload
+                    className="mb-4 h-9 w-9 text-[#1A1A14]"
+                    strokeWidth={1.25}
+                  />
+                  <p className="mb-2 font-display text-xl text-[#1A1A14]">
                     {dragActive ? t('drop_report_now') : t('drop_report_here')}
                   </p>
-                  <p className="mb-6 text-sm text-muted-foreground">
+                  <p className="mb-6 font-editorial text-xs uppercase tracking-[0.18em] text-[#7C786B]">
                     {t('pdf_max_size')}
                   </p>
                   <input
@@ -262,57 +280,54 @@ export function UnifiedAssistant() {
                     accept=".pdf"
                     disabled={isUploading || isAnalyzing}
                   />
-                  <label htmlFor="file-upload">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="cursor-pointer border-secondary text-secondary hover:bg-secondary/5 h-11 px-8 rounded-full transition-all"
-                      disabled={isUploading}
-                      onClick={() => document.getElementById('file-upload')?.click()}
-                    >
-                      {t('browse_files')}
-                    </Button>
-                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isUploading}
+                    onClick={() => document.getElementById('file-upload')?.click()}
+                  >
+                    {t('browse_files')}
+                  </Button>
                 </div>
 
                 {file && (
-                  <div className="mt-6 flex items-center justify-between rounded-xl bg-white p-4 shadow-sm border border-teal-100">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-lg bg-teal-50 flex items-center justify-center text-teal-600">
-                        <CheckCircle2 className="h-6 w-6" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-foreground truncate max-w-[200px]">{file.name}</p>
-                        <p className="text-xs text-muted-foreground">
+                  <div className="mt-5 flex items-center justify-between border border-[#1A1A14]/50 bg-[#E4E0C8] p-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <CheckCircle2 className="h-4 w-4 text-[#1A1A14] shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-display text-sm text-[#1A1A14] truncate">
+                          {file.name}
+                        </p>
+                        <p className="font-editorial text-xs text-[#7C786B] tabular-nums">
                           {(file.size / 1024 / 1024).toFixed(2)} MB
                         </p>
                       </div>
                     </div>
-                    <Button
+                    <button
+                      type="button"
                       onClick={() => {
                         setFile(null)
                         setReportInfo(null)
                         setIsChatting(false)
                       }}
-                      variant="ghost"
-                      size="icon"
-                      className="rounded-full hover:bg-red-50 hover:text-red-500"
+                      className="p-1.5 text-[#1A1A14] hover:text-[#938B66]"
                       disabled={isUploading}
+                      aria-label="Remove file"
                     >
-                      <X className="h-5 w-5" />
-                    </Button>
+                      <X className="h-4 w-4" />
+                    </button>
                   </div>
                 )}
 
                 <Button
                   onClick={handleUploadAndAnalyze}
                   disabled={!file || isUploading}
-                  className="mt-6 w-full h-12 gap-2 bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-md rounded-xl"
+                  className="mt-5 w-full h-12 gap-2"
                 >
                   {isUploading ? (
                     <>
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      {t('analyzing_report')}
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>{t('analyzing_report')}</span>
                     </>
                   ) : (
                     t('analyze_report')
@@ -321,56 +336,69 @@ export function UnifiedAssistant() {
               </div>
             ) : (
               <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-bold text-teal-800">{t('active_report')}</h2>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="text-teal-600 hover:bg-teal-200/50 rounded-full"
+                <div className="flex items-center justify-between border-b border-[#1A1A14]/30 pb-3">
+                  <h2 className="font-display italic text-xl text-[#1A1A14]">
+                    {t('active_report')}
+                  </h2>
+                  <button
+                    type="button"
+                    className="font-editorial text-xs uppercase tracking-[0.14em] text-[#1A1A14] underline underline-offset-4 hover:text-[#938B66]"
                     onClick={() => {
                       setFile(null)
                       setReportInfo(null)
                       setIsChatting(false)
-                      setMessages([{
-                        id: '1',
-                        type: 'assistant',
-                        content: t('unified_assistant_welcome'),
-                        timestamp: new Date(),
-                      }])
+                      setMessages([
+                        {
+                          id: '1',
+                          type: 'assistant',
+                          content: t('unified_assistant_welcome'),
+                          timestamp: new Date(),
+                        },
+                      ])
                     }}
                   >
                     {t('new_analysis')}
-                  </Button>
+                  </button>
                 </div>
-                
-                <div className="rounded-xl bg-white p-5 shadow-sm border border-teal-100">
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="h-12 w-12 rounded-xl bg-teal-50 flex items-center justify-center text-teal-600">
-                      <FileText className="h-7 w-7" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-foreground truncate">{file?.name}</p>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider">{t('medical_document')}</p>
+
+                <div className="border border-[#1A1A14]/50 bg-[#E4E0C8] p-5">
+                  <div className="flex items-center gap-3 mb-4">
+                    <FileText
+                      className="h-5 w-5 text-[#1A1A14] shrink-0"
+                      strokeWidth={1.5}
+                    />
+                    <div className="min-w-0">
+                      <p className="font-display text-base text-[#1A1A14] truncate">
+                        {file?.name}
+                      </p>
+                      <p className="font-editorial text-[11px] text-[#7C786B] uppercase tracking-[0.16em]">
+                        {t('medical_document')}
+                      </p>
                     </div>
                   </div>
-                  
-                  <div className="space-y-3 pt-3 border-t border-teal-50">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">{t('file_size')}:</span>
-                      <span className="font-medium">{((file?.size || 0) / 1024 / 1024).toFixed(2)} MB</span>
+
+                  <div className="space-y-2.5 pt-3 border-t border-[#1A1A14]/30 font-editorial text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-[#7C786B]">{t('file_size')}:</span>
+                      <span className="text-[#1A1A14] tabular-nums">
+                        {((file?.size || 0) / 1024 / 1024).toFixed(2)} MB
+                      </span>
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">{t('status')}:</span>
-                      <span className="text-green-600 font-bold flex items-center gap-1">
-                        <CheckCircle2 className="h-3 w-3" /> {t('analyzed')}
+                    <div className="flex justify-between">
+                      <span className="text-[#7C786B]">{t('status')}:</span>
+                      <span className="text-[#1A1A14] flex items-center gap-1.5">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#938B66]" />
+                        <span>{t('analyzed')}</span>
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-teal-200/20 rounded-xl p-5 border border-teal-200/50">
-                  <h3 className="text-sm font-bold text-teal-800 mb-2">{t('quick_tips')}</h3>
-                  <ul className="text-xs text-teal-700 space-y-2 list-disc pl-4">
+                <div className="border-t border-[#1A1A14]/30 pt-4">
+                  <h3 className="font-editorial text-xs uppercase tracking-[0.16em] text-[#7C786B] mb-3">
+                    {t('quick_tips')}
+                  </h3>
+                  <ul className="font-editorial text-sm text-[#1A1A14]/85 space-y-2 list-disc pl-4">
                     <li>{t('tip_1')}</li>
                     <li>{t('tip_2')}</li>
                     <li>{t('tip_3')}</li>
@@ -383,27 +411,44 @@ export function UnifiedAssistant() {
         </div>
 
         {/* Right Side: Chat Interface */}
-        <Card className={`flex-1 flex flex-col border-0 shadow-lg overflow-hidden transition-all duration-300 ${isChatting ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}>
-          <div className="flex-1 overflow-y-auto bg-white p-6 scroll-smooth">
-            <div className="space-y-6">
+        <div className={isChatting ? 'lg:col-span-8' : 'lg:col-span-7'}>
+          <Card
+            className={`h-[520px] flex flex-col bg-[#E4E0C8] transition-opacity duration-200 ${
+              isChatting ? 'opacity-100' : 'opacity-60 pointer-events-none'
+            }`}
+          >
+            <div className="border-b border-[#1A1A14]/40 px-6 py-3 flex items-center justify-between bg-[#D4D0B8]">
+              <span className="font-editorial text-xs uppercase tracking-[0.18em] text-[#7C786B]">
+                Consultation Dialogue
+              </span>
+              <span className="font-display italic text-xs text-[#1A1A14]">
+                {isChatting ? 'Document Active' : 'Awaiting Upload'}
+              </span>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
               {messages.map((message) => (
                 <div
                   key={message.id}
-                  className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}
+                  className={`flex ${
+                    message.type === 'user' ? 'justify-end' : 'justify-start'
+                  }`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl px-5 py-3 shadow-sm ${
+                    className={`max-w-[85%] px-5 py-4 border ${
                       message.type === 'user'
-                        ? 'bg-secondary text-secondary-foreground rounded-tr-none'
-                        : 'bg-slate-50 text-slate-800 border border-slate-100 rounded-tl-none'
+                        ? 'bg-[#1A1A14] text-[#E4E0C8] border-[#1A1A14]'
+                        : 'bg-[#D4D0B8] text-[#1A1A14] border-[#1A1A14]/50'
                     }`}
                   >
-                    <div className="whitespace-pre-wrap text-[15px] leading-relaxed">
+                    <div className="whitespace-pre-wrap font-editorial text-base leading-relaxed">
                       {message.content}
                     </div>
                     <p
-                      className={`mt-2 text-[10px] font-medium uppercase tracking-widest ${
-                        message.type === 'user' ? 'text-secondary-foreground/60' : 'text-slate-400'
+                      className={`mt-2 font-editorial text-[10px] uppercase tracking-[0.18em] ${
+                        message.type === 'user'
+                          ? 'text-[#E4E0C8]/70'
+                          : 'text-[#7C786B]'
                       }`}
                     >
                       {message.timestamp.toLocaleTimeString([], {
@@ -417,47 +462,53 @@ export function UnifiedAssistant() {
 
               {chatLoading && (
                 <div className="flex justify-start">
-                  <div className="flex items-center gap-3 rounded-2xl bg-slate-50 border border-slate-100 px-5 py-3 shadow-sm">
-                    <Loader2 className="h-4 w-4 animate-spin text-secondary" />
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest italic">{t('vira_thinking')}</span>
+                  <div className="flex items-center gap-3 border border-[#1A1A14]/50 bg-[#D4D0B8] px-5 py-3">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#1A1A14]" />
+                    <span className="font-editorial text-xs uppercase tracking-[0.16em] text-[#7C786B] italic">
+                      {t('vira_thinking')}
+                    </span>
                   </div>
                 </div>
               )}
 
               <div ref={messagesEndRef} />
             </div>
-          </div>
 
-          <div className="border-t border-slate-100 bg-white p-5">
-            <div className="flex gap-3">
-              <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyPress={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    handleSend()
+            <div className="border-t border-[#1A1A14]/60 bg-[#D4D0B8] p-4">
+              <div className="flex items-end gap-4">
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      handleSend()
+                    }
+                  }}
+                  placeholder={
+                    isChatting ? t('ask_about_report') : t('upload_to_start')
                   }
-                }}
-                placeholder={isChatting ? t('ask_about_report') : t('upload_to_start')}
-                className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-5 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-secondary focus:outline-none focus:ring-4 focus:ring-secondary/10 transition-all"
-                disabled={chatLoading || !isChatting}
-              />
-              <Button
-                onClick={handleSend}
-                disabled={!input.trim() || chatLoading || !isChatting}
-                className="h-12 w-12 p-0 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-md transition-transform active:scale-95"
-              >
-                {chatLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <Send className="h-5 w-5" />
-                )}
-              </Button>
+                  className="flex-1 border-0 border-b border-[#1A1A14]/60 bg-transparent px-1 py-2.5 font-editorial text-sm text-[#1A1A14] placeholder:text-[#7C786B] focus:border-[#1A1A14] focus:outline-none"
+                  disabled={chatLoading || !isChatting}
+                />
+                <Button
+                  onClick={handleSend}
+                  disabled={!input.trim() || chatLoading || !isChatting}
+                  size="icon"
+                  className="h-10 w-10 shrink-0"
+                  aria-label="Send question"
+                >
+                  {chatLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
             </div>
-          </div>
-        </Card>
+          </Card>
+        </div>
       </div>
     </div>
   )

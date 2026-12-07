@@ -1,0 +1,8 @@
+{
+  "name": "VIRA — Virtual Intelligent Report Assistant",
+  "description": "AI-powered healthcare dashboard for symptom assessment, report analysis, and health insights",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

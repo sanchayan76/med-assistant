@@ -3,7 +3,14 @@
 import { useState, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Globe, ExternalLink, Clock, Newspaper, Loader2, RefreshCw } from 'lucide-react'
+import {
+  Globe,
+  ExternalLink,
+  Clock,
+  Newspaper,
+  Loader2,
+  RefreshCw,
+} from 'lucide-react'
 import { useLanguage } from '@/components/language-provider'
 
 interface NewsItem {
@@ -24,10 +31,10 @@ export function MedicalNews() {
   const fetchNews = async () => {
     setLoading(true)
     setError(null)
-    const apiKey = localStorage.getItem('gemini_api_key')
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://med-assistant-backend-z5qq.onrender.com'
-      const response = await fetch(`${backendUrl}/api/medical-news?language=${language}${apiKey ? `&api_key=${apiKey}` : ''}`)
+      const response = await fetch(
+        `/api/medical-news?language=${encodeURIComponent(language)}`
+      )
       const data = await response.json()
       if (response.ok) {
         setNews(data.news)
@@ -47,92 +54,109 @@ export function MedicalNews() {
   }, [language])
 
   return (
-    <div className="space-y-6 md:space-y-8 max-w-5xl mx-auto pb-10">
+    <div className="space-y-10 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="border-b border-[#1A1A14]/40 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-4xl font-bold text-foreground flex items-center gap-3">
-            <Globe className="h-8 w-8 md:h-10 md:w-10 text-primary" />
+          <div className="flex items-center gap-3 font-editorial text-xs uppercase tracking-[0.2em] text-[#7C786B] mb-3">
+            <Globe className="h-4 w-4 text-[#1A1A14]" strokeWidth={1.5} />
+            <span>Global Broadsheet · Folio VI</span>
+          </div>
+          <h1
+            className="font-display text-[#1A1A14] leading-tight"
+            style={{ fontSize: 'clamp(2.25rem, 4.5vw, 3.5rem)' }}
+          >
             {t('medical_news')}
           </h1>
-          <p className="mt-1 text-sm md:text-lg text-muted-foreground">
+          <p className="mt-2 font-display italic uppercase text-xs sm:text-sm tracking-[0.16em] text-[#7C786B]">
             {t('medical_news_subtitle')}
           </p>
         </div>
-        <Button 
-          onClick={fetchNews} 
+        <Button
+          onClick={fetchNews}
           disabled={loading}
-          variant="outline" 
-          className="w-full md:w-fit gap-2 border-primary text-primary hover:bg-primary/5 rounded-full"
+          variant="outline"
+          className="w-full md:w-fit gap-2"
         >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          {t('refresh_feed')}
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="h-4 w-4" />
+          )}
+          <span>{t('refresh_feed')}</span>
         </Button>
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <Loader2 className="h-12 w-12 animate-spin text-primary/50" />
-          <p className="text-muted-foreground animate-pulse font-medium">{t('fetching_news')}</p>
+        <div className="flex flex-col items-center justify-center py-20 gap-4 border border-[#1A1A14]/40 bg-[#D4D0B8]/50">
+          <Loader2 className="h-8 w-8 animate-spin text-[#1A1A14]" />
+          <p className="font-editorial text-xs uppercase tracking-[0.2em] text-[#7C786B]">
+            {t('fetching_news')}
+          </p>
         </div>
       ) : error ? (
-        <Card className="p-8 md:p-12 text-center border-dashed border-2 bg-red-50/30 border-red-200">
-          <div className="inline-flex h-12 w-12 md:h-16 md:w-16 items-center justify-center rounded-full bg-red-100 text-red-600 mb-4">
-            <Newspaper className="h-6 w-6 md:h-8 md:w-8" />
+        <Card className="p-8 md:p-12 text-center bg-[#E4E0C8]">
+          <div className="inline-flex h-12 w-12 items-center justify-center border border-[#1A1A14]/60 text-[#1A1A14] mb-4">
+            <Newspaper className="h-6 w-6" strokeWidth={1.5} />
           </div>
-          <h2 className="text-lg md:text-xl font-semibold text-red-900 mb-2">{t('failed_load_feed')}</h2>
-          <p className="text-sm text-red-600 mb-6 max-w-md mx-auto">{error}</p>
-          <Button onClick={fetchNews} className="bg-red-600 hover:bg-red-700">{t('refresh_feed')}</Button>
+          <h2 className="font-display text-xl text-[#1A1A14] mb-2">
+            {t('failed_load_feed')}
+          </h2>
+          <p className="font-editorial text-sm text-[#7C786B] mb-6 max-w-md mx-auto">
+            {error}
+          </p>
+          <Button onClick={fetchNews}>{t('refresh_feed')}</Button>
         </Card>
       ) : (
-        <div className="grid gap-6 md:gap-8 md:grid-cols-1 lg:grid-cols-1">
+        <div className="space-y-6">
           {news.map((item, index) => (
-            <Card 
-              key={index} 
-              className="group overflow-hidden border-0 bg-white shadow-md hover:shadow-xl transition-all duration-300 border-l-4 border-l-primary/30 hover:border-l-primary flex flex-col md:flex-row"
+            <Card
+              key={index}
+              className="overflow-hidden flex flex-col md:flex-row transition-colors hover:border-[#1A1A14]"
             >
               {item.imageUrl && (
-                <div className="w-full md:w-1/4 h-48 md:h-auto overflow-hidden">
-                  <img 
-                    src={item.imageUrl} 
-                    alt={item.title} 
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                <div className="w-full md:w-1/4 h-48 md:h-auto overflow-hidden border-b md:border-b-0 md:border-r border-[#1A1A14]/40 bg-[#E4E0C8]">
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover archival-sculpture"
                     onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                      (e.target as HTMLImageElement).style.display = 'none'
+                      ;(e.target as HTMLImageElement).style.display = 'none'
                     }}
                   />
                 </div>
               )}
-              <div className={`p-4 md:p-6 flex flex-col justify-between flex-1 ${!item.imageUrl ? 'w-full' : ''}`}>
+              <div className="p-6 flex flex-col justify-between flex-1">
                 <div>
-                  <div className="flex justify-between items-start gap-4 mb-3">
-                    <span className="inline-flex items-center rounded-full bg-primary/10 px-2 md:px-2.5 py-0.5 text-[10px] md:text-xs font-bold text-primary uppercase tracking-wider">
-                      {item.source}
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-3 font-editorial text-[11px] uppercase tracking-[0.16em] text-[#7C786B]">
+                    <span>
+                      Dispatch No. {String(index + 1).padStart(2, '0')} · {item.source}
                     </span>
-                    <div className="flex items-center text-[10px] md:text-xs text-muted-foreground font-medium gap-1 md:gap-1.5">
-                      <Clock className="h-3 w-3 md:h-3.5 md:w-3.5" />
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="h-3 w-3" />
                       {item.pubDate}
-                    </div>
+                    </span>
                   </div>
-                  
-                  <h2 className="text-lg md:text-xl font-bold text-foreground mb-2 md:mb-3 group-hover:text-primary transition-colors leading-tight line-clamp-2">
+
+                  <h2 className="font-display text-xl md:text-2xl text-[#1A1A14] mb-3 leading-snug">
                     {item.title}
                   </h2>
-                  
-                  <p className="text-muted-foreground text-xs md:text-sm mb-4 md:mb-6 line-clamp-3 leading-relaxed">
+
+                  <p className="font-editorial text-sm text-[#1A1A14]/80 mb-5 leading-relaxed">
                     {item.description}
                   </p>
                 </div>
-                
-                <div className="flex items-center justify-end pt-3 md:pt-4 border-t border-muted/50">
-                  <a 
-                    href={item.link} 
-                    target="_blank" 
+
+                <div className="flex items-center justify-end pt-4 border-t border-[#1A1A14]/30">
+                  <a
+                    href={item.link}
+                    target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-xs md:text-sm font-bold text-primary hover:underline group/link"
+                    className="inline-flex items-center gap-2 font-display italic text-xs uppercase tracking-[0.14em] text-[#1A1A14] underline underline-offset-4 hover:text-[#938B66] transition-colors"
                   >
-                    {t('explore_article')}
-                    <ExternalLink className="h-3.5 w-3.5 md:h-4 md:w-4 transition-transform group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
+                    <span>{t('explore_article')}</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
               </div>
@@ -140,10 +164,11 @@ export function MedicalNews() {
           ))}
         </div>
       )}
-      
-      <div className="text-center pt-8 border-t border-border">
-        <p className="text-sm text-muted-foreground flex items-center justify-center gap-2">
-          {t('news_powered_by')} <span className="font-semibold text-foreground">Google News</span>
+
+      <div className="text-center pt-6 border-t border-[#1A1A14]/40">
+        <p className="font-editorial text-xs uppercase tracking-[0.18em] text-[#7C786B]">
+          {t('news_powered_by')}{' '}
+          <span className="text-[#1A1A14]">Google News</span>
         </p>
       </div>
     </div>
